@@ -7,7 +7,8 @@ método, y los siete bugs que la corrida destapó.
 Entorno de la corrida: Docker 29.7.2 sobre WSL2 (Ubuntu 24.04), ext4.
 
 El **03/09/2026 se repitió sobre la base 23.26.3** y volvió a pasar completa;
-está registrado en [Revalidación sobre 23.26.3](#revalidación-sobre-23263). El
+está registrado en [Revalidación sobre 23.26.3](#revalidación-sobre-23263), y el
+26/12/2026 [sobre la 23.26.4](#revalidación-sobre-23264). El
 **25/09/2026 se rehizo entera desde cero en un sandbox** —clon limpio, build
 completo, volumen nuevo— para probar de paso `doctor.sh` y el round-trip de
 APEXlang: [Corrida desde cero del 25/09/2026](#corrida-desde-cero-del-25092026).
@@ -158,6 +159,30 @@ Dos detalles del entrypoint que salieron de leerlo:
   El corolario práctico: **si querés saber si el SMTP del entorno funciona, usá
   (b)**. `apex_mail` mete en el medio una cola y un job, y los dos pueden hacer
   parecer roto algo que anda.
+
+
+## Revalidación sobre 23.26.4
+
+El 26/12/2026 se subió la base a `gvenzl/oracle-free:23.26.4-full-faststart`, con
+APEX 26.2 y ORDS 26.3.0. Sin bugs nuevos.
+
+| Punto | Estado |
+|---|---|
+| Build | ✅ `exit 0`, imagen `apex-lab:db23.26.4-apex26.2`, 16,5 GB |
+| BD | ✅ `23.26.4.0.0` (`v$instance`) |
+| `./doctor.sh` | ✅ 31 OK, 0 WARN, 0 FAIL, 0 SKIP |
+| `./scripts/apex-roundtrip.sh` | ✅ PASS completo |
+
+Esta vez el volumen **no** estaba vacío, así que además se probó conservar el
+trabajo a través del `down -v`: Data Pump del esquema de la app, `apex export` de
+cada aplicación, y restauración sobre la base nueva, comparando conteos y
+componentes antes y después. Dos cosas que conviene saber:
+
+- **No usar `-expOriginalIds` para un respaldo.** Exporta la identidad de
+  *origen* de la app, no la actual: una app importada con otro ID vuelve con el
+  alias viejo, y sin ningún aviso.
+- **Ensayar la restauración antes del `down -v`**, en un contenedor aparte con la
+  imagen nueva. Así se vio lo anterior con la base original todavía intacta.
 
 ## Corrida desde cero del 25/09/2026
 
