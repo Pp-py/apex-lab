@@ -107,18 +107,20 @@ contiene 'plugin'          prereqs "manda a instalar el plugin"
 # Dos clones del repo en el mismo host se pisan en silencio: el tag de la
 # imagen y el COMPOSE_PROJECT_NAME son globales al demonio de Docker. Lo que se
 # prueba acá es la decision, con el lector de labels de compose reemplazado.
-# Los dobles llevan `shellcheck disable=SC2317` uno por uno: los invoca el
+# Los dobles llevan el `shellcheck disable` uno por uno: los invoca el
 # chequeo, no este archivo, y shellcheck no puede ver esa llamada indirecta.
+# Van los dos codigos porque shellcheck lo renombro: hasta 0.10 avisa SC2317 y
+# desde 0.11 SC2329. CI usa el del runner; tu maquina puede tener el otro.
 # `_compose` y `_compose_workdir_de` se redefinen en el lugar —sin delegar en
 # otra funcion— porque una indirección acá le parece codigo muerto a shellcheck.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 _compose() { printf 'apexlab-db\n'; }
 
 # Con el tag inexistente no hay nada que chequear.
 esperado 0 image-tag "un tag que no existe esta libre" \
   -- check_image_tag_conflict "apex-lab-inexistente:0" "${REPO}"
 
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 _compose_workdir_de() { printf '/home/otro/apex-lab'; }
 SCRIPT_DIR="${REPO}" RT_PROJECT="apexlab" ENV_FILE="${TMP}/env" \
   esperado 1 project-collision "contenedores de otro clon: FAIL" -- check_project_collision
@@ -126,12 +128,12 @@ contiene 'OTRO'        project-collision "dice que son de otro directorio"
 contiene '/home/otro'  project-collision "nombra el directorio ajeno"
 contiene 'down -v'     project-collision "advierte que un down -v borra lo ajeno"
 
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 _compose_workdir_de() { printf '%s' "${REPO}"; }
 SCRIPT_DIR="${REPO}" RT_PROJECT="apexlab" ENV_FILE="${TMP}/env" \
   esperado 0 project-collision "contenedores propios: OK" -- check_project_collision
 
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 _compose_workdir_de() { printf ''; }
 SCRIPT_DIR="${REPO}" RT_PROJECT="apexlab" ENV_FILE="${TMP}/env" \
   esperado 0 project-collision "algo que no es de compose no cuenta" -- check_project_collision
